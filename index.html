@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title id="page-title">Abo Shawky Pro V15</title>
+    <style>
+        :root { --blue-main: #2b6ed5; }
+        body { font-family: sans-serif; background: #f0f2f5; margin: 0; padding: 10px; padding-bottom: 70px; }
+        .card { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 10px; }
+        input, select { width: 100%; padding: 12px; margin: 5px 0; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 14px; }
+        .btn { width: 100%; padding: 12px; border: none; border-radius: 8px; color: white; font-weight: bold; cursor: pointer; margin-top: 5px; }
+        .btn-green { background: #28a745; } .btn-blue { background: var(--blue-main); } .btn-red { background: #dc3545; }
+        
+        #bill-area, #statement-area { background: white; padding: 15px; border: 1px solid #ddd; }
+        .bill-header { display: flex; justify-content: space-between; font-size: 11px; border-bottom: 2px solid #333; padding-bottom: 5px; margin-bottom: 10px; }
+        .main-table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        .main-table th { background: var(--blue-main); color: white; padding: 8px; border: 1px solid #222; font-size: 13px; }
+        .main-table td { border: 1px solid #ccc; padding: 8px; text-align: center; font-weight: bold; font-size: 13px; }
+        
+        .edit-input { width: 60px; text-align: center; border: 1px solid #eee; padding: 5px; border-radius: 4px; font-weight: bold; }
+        .history-item { background: #fffde7; border-right: 4px solid #ffd54f; padding: 8px; margin-bottom: 5px; border-radius: 4px; font-size: 12px; }
+        .nav { position: fixed; bottom: 0; left: 0; width: 100%; background: #333; display: flex; justify-content: space-around; padding: 12px 0; z-index: 1000; }
+        .nav button { background: none; border: none; color: white; font-size: 14px; font-weight: bold; }
+        .section { display: none; } .active { display: block; }
+        
+        @media print { 
+            .no-print, .nav { display: none !important; } 
+            body { background: white; padding: 0; }
+            .card { box-shadow: none; border: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="sec-invoice" class="section active">
+        <div class="card no-print">
+            <h3>📝 فاتورة جديدة</h3>
+            <input type="text" id="cust-name" placeholder="اسم العميل" list="customers-list" oninput="updateBillInfo()">
+            <datalist id="customers-list"></datalist>
+            <select id="prod-select"></select>
+            <input type="number" id="prod-qty" value="1">
+            <button class="btn btn-green" onclick="addToCart()">+ إضافة صنف</button>
+        </div>
+
+        <div class="card" id="bill-area">
+            <div class="bill-header">
+                <div><b>أبو شوقي</b><br>دمنهور ـ طرابمبا<br>01070871727</div>
+                <div style="text-align:center;"><h2 style="margin:0;color:var(--blue-main)">فاتورة بيع</h2></div>
+                <div style="text-align:left;"><b>Abo Shawky</b><br>Damnhour - Trabamba<br>01279122819</div>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:13px;">
+                <p>العميل: <b id="out-cust" style="color:red">نقدي</b></p>
+                <p id="bill-count-display" style="font-weight:bold;"></p>
+            </div>
+            <p style="font-size:13px">التاريخ: <span id="bill-date"></span></p>
+            <table class="main-table">
+                <thead><tr><th>م</th><th>الصنف</th><th>العدد</th><th>السعر</th><th>الاجمالي</th></tr></thead>
+                <tbody id="bill-body"></tbody>
+            </table>
+            <h3 style="text-align:left; color:red; margin-top:15px;">صافي الفاتورة: <span id="net-total">0</span> ج</h3>
+        </div>
+
+        <div class="no-print">
+            <button class="btn btn-blue" onclick="saveBill()">💾 حفظ الفاتورة في السجل</button>
+            <button class="btn btn-red" onclick="window.print()">🖨️ طباعة</button>
+            <button class="btn btn-blue" style="background:#666;" onclick="location.reload()">✨ فاتورة جديدة</button>
+        </div>
+    </div>
+
+    <div id="sec-debts" class="section">
+        <div class="card no-print">
+            <h3>👥 سجل الحسابات والدفع</h3>
+            <div id="debts-list"></div>
+        </div>
+    </div>
+
+    <div id="sec-statement" class="section">
+        <div class="card" id="statement-area">
+            <div class="bill-header">
+                <div><b>أبو شوقي</b><br>كشف حساب عميل</div>
+                <div style="text-align:center;"><h2 style="margin:0;color:var(--blue-main)">كشف حساب</h2></div>
+                <div style="text-align:left;"><b id="st-cust-name" style="font-size:16px; color:red;"></b></div>
+            </div>
+            <table class="main-table">
+                <thead>
+                    <tr><th>التاريخ</th><th>البيان (بضاعة / تحصيل)</th><th>المبلغ</th></tr>
+                </thead>
+                <tbody id="st-body"></tbody>
+            </table>
+            <h3 style="text-align:left; margin-top:20px;">إجمالي المديونية الحالية: <span id="st-final-balance" style="color:red">0</span> ج</h3>
+        </div>
+        <div class="no-print" style="padding:10px;">
+            <button class="btn btn-red" onclick="window.print()">🖨️ طباعة كشف الحساب</button>
+            <button class="btn btn-blue" onclick="showSec('sec-debts')">🔙 العودة للحسابات</button>
+        </div>
+    </div>
+
+    <div id="sec-stock" class="section">
+        <div class="card">
+            <h3>📦 إدارة المخزن</h3>
+            <input type="text" id="stk-name" placeholder="صنف جديد">
+            <input type="number" id="stk-price" placeholder="السعر">
+            <input type="number" id="stk-qty" placeholder="الكمية">
+            <button class="btn btn-blue" onclick="addStock()">إضافة صنف جديد</button>
+            <table class="main-table" style="margin-top:20px;">
+                <thead><tr><th>الصنف</th><th>السعر</th><th>المتاح</th><th>حذف</th></tr></thead>
+                <tbody id="stock-body"></tbody>
+            </table>
+            <hr style="margin: 20px 0;">
+            <button class="btn btn-red" onclick="resetAllData()">⚠️ مسح كل البيانات</button>
+        </div>
+    </div>
+
+    <nav class="nav no-print">
+        <button onclick="showSec('sec-invoice')">🏠 الفاتورة</button>
+        <button onclick="showSec('sec-stock')">📦 المخزن</button>
+        <button onclick="showSec('sec-debts')">👥 الحسابات</button>
+    </nav>
+
+<script>
+    let stock = JSON.parse(localStorage.getItem('stock')) || [];
+    let accounts = JSON.parse(localStorage.getItem('accounts')) || {};
+    let cart = [];
+
+    function saveToStorage() {
+        localStorage.setItem('stock', JSON.stringify(stock));
+        localStorage.setItem('accounts', JSON.stringify(accounts));
+        updateCustomerDatalist();
+    }
+
+    function resetAllData() {
+        if(confirm("سيتم حذف كل شيء. هل أنت متأكد؟")) { localStorage.clear(); location.reload(); }
+    }
+
+    function updateCustomerDatalist() {
+        let list = document.getElementById("customers-list");
+        let html = "";
+        for (let name in accounts) { html += `<option value="${name}">`; }
+        list.innerHTML = html;
+    }
+
+    function showSec(id) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        if(id === 'sec-stock') renderStock();
+        if(id === 'sec-debts') renderAccounts();
+    }
+
+    function updateBillInfo() {
+        let name = document.getElementById("cust-name").value.trim();
+        document.getElementById("out-cust").innerText = name || "نقدي";
+        if (name && accounts[name]) {
+            let count = accounts[name].logs.filter(l => l.type === 'فاتورة سحب').length + 1;
+            document.getElementById("bill-count-display").innerText = "فاتورة رقم: " + count;
+            document.title = name + " - فاتورة " + count;
+        } else {
+            document.getElementById("bill-count-display").innerText = "";
+            document.title = "فاتورة جديدة";
+        }
+    }
+
+    function renderStock() {
+        let h = ""; let sel = "<option value=''>اختر صنف...</option>";
+        stock.forEach((it, i) => {
+            h += `<tr><td style="text-align:right">${it.name}</td><td><input type="number" class="edit-input" value="${it.price}" onchange="updateStockItem(${i}, 'price', this.value)"></td><td><input type="number" class="edit-input" value="${it.qty}" onchange="updateStockItem(${i}, 'qty', this.value)"></td><td onclick="deleteItem(${i})">❌</td></tr>`;
+            sel += `<option value="${i}">${it.name}</option>`;
+        });
+        document.getElementById("stock-body").innerHTML = h;
+        document.getElementById("prod-select").innerHTML = sel;
+    }
+
+    function updateStockItem(i, f, v) { stock[i][f] = (f==='price')?parseFloat(v):parseInt(v); saveToStorage(); }
+    function addStock() {
+        let n = document.getElementById("stk-name").value, p = document.getElementById("stk-price").value, q = document.getElementById("stk-qty").value;
+        if(n && p && q) { stock.push({name:n, price:parseFloat(p), qty:parseInt(q)}); saveToStorage(); renderStock(); }
+    }
+    function deleteItem(i) { if(confirm("حذف؟")) { stock.splice(i,1); saveToStorage(); renderStock(); } }
+
+    function addToCart() {
+        let i = document.getElementById("prod-select").value, q = parseInt(document.getElementById("prod-qty").value);
+        if(i !== "") { let it = stock[i]; cart.push({name: it.name, price: it.price, qty: q, total: it.price * q, idx: i}); renderCart(); }
+    }
+
+    function renderCart() {
+        let h = ""; let t = 0;
+        cart.forEach((it, idx) => { t += it.total; h += `<tr><td>${idx+1}</td><td>${it.name}</td><td>${it.qty}</td><td>${it.price}</td><td>${it.total}</td></tr>`; });
+        document.getElementById("bill-body").innerHTML = h;
+        document.getElementById("net-total").innerText = t;
+        document.getElementById("bill-date").innerText = new Date().toLocaleString('ar-EG');
+        updateBillInfo();
+    }
+
+    function saveBill() {
+        let name = document.getElementById("cust-name").value.trim(), total = parseFloat(document.getElementById("net-total").innerText);
+        if(cart.length == 0) return alert("الفاتورة فارغة!");
+        cart.forEach(it => { if(stock[it.idx]) stock[it.idx].qty -= it.qty; });
+        if(name && name !== "نقدي") {
+            if(!accounts[name]) accounts[name] = { balance: 0, logs: [] };
+            accounts[name].balance += total;
+            let details = cart.map(c => `${c.name}(${c.qty})`).join(' - ');
+            accounts[name].logs.unshift({ date: new Date().toLocaleString('ar-EG'), type: 'فاتورة سحب', details: details, amt: total });
+            saveToStorage(); alert("✅ تم الحفظ بنجاح.");
+        } else { saveToStorage(); alert("✅ تم حفظ البيع النقدي."); }
+    }
+
+    function renderAccounts() {
+        let h = "";
+        for(let name in accounts) {
+            let acc = accounts[name];
+            h += `<div class="card" style="border-right: 5px solid var(--blue-main);">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <b style="cursor:pointer; color:var(--blue-main); text-decoration:underline;" onclick="viewStatement('${name}')">👤 ${name}</b>
+                    <b style="color:red;">${acc.balance} ج</b>
+                </div>
+                <button class="btn btn-green" style="width:auto; padding:5px 15px; font-size:12px; margin-top:10px;" onclick="pay('${name}')">تحصيل نقدية</button>
+            </div>`;
+        }
+        document.getElementById("debts-list").innerHTML = h || "لا يوجد حسابات";
+    }
+
+    // وظيفة عرض كشف الحساب
+    function viewStatement(name) {
+        let acc = accounts[name];
+        document.getElementById("st-cust-name").innerText = name;
+        document.title = "كشف حساب - " + name; // تسمية الملف عند الطباعة
+        let h = "";
+        acc.logs.forEach(l => {
+            h += `<tr>
+                <td>${l.date}</td>
+                <td style="text-align:right"><b>${l.type}</b><br><small>${l.details}</small></td>
+                <td style="color:${l.amt > 0 ? 'red' : 'green'}">${l.amt} ج</td>
+            </tr>`;
+        });
+        document.getElementById("st-body").innerHTML = h;
+        document.getElementById("st-final-balance").innerText = acc.balance;
+        showSec('sec-statement');
+    }
+
+    function pay(name) {
+        let amt = parseFloat(prompt("المبلغ المستلم من " + name));
+        if(amt) {
+            accounts[name].balance -= amt;
+            accounts[name].logs.unshift({ date: new Date().toLocaleString('ar-EG'), type: 'تحصيل نقدية', details: 'استلام كاش', amt: -amt });
+            saveToStorage(); renderAccounts();
+        }
+    }
+
+    window.onload = () => { updateCustomerDatalist(); };
+</script>
+</body>
+</html>
